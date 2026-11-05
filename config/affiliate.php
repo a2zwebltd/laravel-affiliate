@@ -19,6 +19,12 @@ return [
 
     'revenue_share_bp' => (int) env('AFFILIATE_REVENUE_SHARE_BP', 3000),
 
+    // Refunds issued after a month was closed: each `affiliate:close-month` run
+    // re-checks this many earlier months. Still-closed commissions are recalculated;
+    // requested/paid ones get an automatic subtraction adjustment netted off the
+    // next payout. 0 disables reconciliation.
+    'refund_reconciliation_months' => (int) env('AFFILIATE_REFUND_RECONCILIATION_MONTHS', 3),
+
     'min_referred_users' => (int) env('AFFILIATE_MIN_REFERRED_USERS', 2),
 
     'min_payout_cents' => (int) env('AFFILIATE_MIN_PAYOUT_CENTS', 5000),

@@ -102,7 +102,7 @@ Statement config (`config/affiliate_statements.php`): `issuing_entity.{code,lega
 
 | Command | Effect / risk |
 |---|---|
-| `affiliate:close-month {--month=YYYY-MM} {--partner=ID}` | Closes the previous month by default for approved partners. Idempotent: it skips rows already requested or paid. It calls your `RevenueResolver` for each referral, which can be slow against a live billing API. |
+| `affiliate:close-month {--month=YYYY-MM} {--partner=ID}` | Closes the previous month by default for approved partners. Idempotent: it skips rows already requested or paid. It also reconciles refunds for the previous `affiliate.refund_reconciliation_months` (default 3): still-closed commissions are recalculated (down to 0), and requested/paid ones get an automatic `subtraction` adjustment (`admin_user_id` 0, dated in the closing month) netted off the next payout. It calls your `RevenueResolver` for each referral and each reconciled row, which can be slow against a live billing API. |
 | `affiliate:recalc-partner {partner}` | Recomputes one partner's (user id) closed months. Skips requested or paid rows. |
 | `affiliate:notify-eligible {--dry-run} {--force}` | Emails **every** currently eligible user. It is not idempotent: each run sends again. Run `--dry-run` first. |
 | `affiliate:migrate-from-jijunair {--dry-run}` | One-shot import from the `jijunair/laravel-referral` `referrals` table. Skips users who already have a referral. |
@@ -158,14 +158,19 @@ class StripeRevenueResolver implements RevenueResolver
         }
 
         $total = 0;
+        // Stripe Invoice has no amount_refunded: refunds live on the charge, so expand it.
         $params = ['customer' => $user->stripe_id, 'status' => 'paid', 'limit' => 100,
+            'expand' => ['data.charge'],
             'created' => ['gte' => $from->timestamp, 'lte' => $to->timestamp]];
 
         try {
             do {
                 $page = Cashier::stripe()->invoices->all($params);
                 foreach ($page->data as $invoice) {
-                    $total += max(0, (int) $invoice->amount_paid - (int) ($invoice->amount_refunded ?? 0));
+                    $chargeRefunded = is_object($invoice->charge) ? (int) $invoice->charge->amount_refunded : 0;
+                    $creditNotes = (int) ($invoice->post_payment_credit_notes_amount ?? 0);
+                    // A credit-note refund also refunds the charge: take the larger, not the sum.
+                    $total += max(0, (int) $invoice->amount_paid - max($chargeRefunded, $creditNotes));
                 }
                 $params['starting_after'] = end($page->data)->id ?? null;
             } while ($page->has_more && $params['starting_after']);
@@ -301,6 +306,7 @@ Schedule::command('affiliate:close-month')->monthlyOn(1, '02:00')->withoutOverla
 
 - An unbound `RevenueResolver` fails silently, because every commission is 0. Both methods must return **cents**, not decimal amounts.
 - `revenueForUserInMonth()` is only meant for closed months. Returning month-to-date values there closes partial revenue.
+- `revenueForUserInMonth()` must return revenue **net of refunds** and must keep answering for past months: refund reconciliation calls it again for earlier months. Don't cache past months forever, or later refunds never show up.
 - Attribution needs `Registered`. A custom signup that skips the event records no referral. Fix it with `event(new \Illuminate\Auth\Events\Registered($user))`. The capture middleware only runs on GET requests that carry `?aff=`, and only for pending or approved partner codes.
 - `affiliateLink()` / `affiliateCode()` insert a partner row per user. The dashboard controller already calls `affiliateLink()`. Don't call them in bulk loops, Nova index fields or exports.
 - The referral threshold (`min_referred_users`) counts all referrals, paying or not.

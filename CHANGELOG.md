@@ -2,6 +2,16 @@
 
 All notable changes to `a2zwebltd/laravel-affiliate` will be documented in this file.
 
+## [1.4.0] - 2026-11-05
+
+### Fixed
+- **Commissions on refunded revenue.** A refund issued after a month was closed was never reflected: re-running `close-month` skipped a referral whose revenue had dropped to 0, and requested/paid rows were never revisited. `affiliate:close-month` now reconciles the previous `affiliate.refund_reconciliation_months` (default 3, env `AFFILIATE_REFUND_RECONCILIATION_MONTHS`, 0 disables): still-closed commissions are recalculated (down to 0), and requested/paid commissions get an automatic `subtraction` adjustment for the refunded part, dated in the closing month so it nets off the next payout. Re-runs never claw back twice.
+- Boost skill: the sample Stripe resolver read `Invoice.amount_refunded`, which doesn't exist, so refunds were never deducted. It now expands the charge and uses `charge.amount_refunded` / `post_payment_credit_notes_amount`.
+
+### Upgrade notes
+- Make sure your `RevenueResolver::revenueForUserInMonth()` returns revenue net of refunds and isn't cached forever for past months.
+- Automatic adjustments have `admin_user_id` = 0 and a reason starting with `Automatic refund reconciliation`.
+
 ## [1.3.0] - 2026-09-23
 
 ### Fixed

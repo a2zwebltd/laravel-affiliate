@@ -78,7 +78,8 @@ use Illuminate\Support\Carbon;
 
 class InvoiceRevenueResolver implements RevenueResolver
 {
-    // Realised revenue for a fully closed past month. Called by affiliate:close-month.
+    // Realised revenue, net of refunds, for a fully closed past month. Called by
+    // affiliate:close-month, including again for earlier months to pick up refunds.
     public function revenueForUserInMonth(int $userId, int $year, int $month): int
     {
         $start = Carbon::create($year, $month, 1)->startOfMonth();
@@ -300,7 +301,7 @@ users ──< affiliate_partners
 2. **Signup** — the package's `Registered` listener calls `ReferralAttributor::attributeNewUser()`, which writes an `affiliate_referrals` row (subject to UNIQUE on `referred_user_id`).
 3. **Application** — qualifying user submits the apply form; `AffiliatePartner` row is created with `status=pending`.
 4. **Decision** — admin approves/rejects via Nova; partner email is dispatched.
-5. **Monthly close** — `affiliate:close-month` iterates approved partners, sums revenue from `RevenueResolver`, computes commission rows.
+5. **Monthly close** — `affiliate:close-month` iterates approved partners, sums revenue from `RevenueResolver`, computes commission rows. It also reconciles refunds for the previous `refund_reconciliation_months` (default 3): still-closed commissions are recalculated, and requested/paid ones get an automatic subtraction adjustment that comes off the next payout.
 6. **Payout request** — partner self-serves; admin approves; `MarkPayoutRequestPaid` action runs the `PayoutCompletionWorkflow` which issues an immutable PDF statement.
 
 ### Key services

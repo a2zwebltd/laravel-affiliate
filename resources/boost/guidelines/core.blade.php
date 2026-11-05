@@ -2,7 +2,7 @@
 
 Revenue-share affiliate engine: referral attribution, monthly commission closure, payout requests, immutable PDF commission statements.
 
-- Implement both `A2ZWeb\Affiliate\Contracts\RevenueResolver` methods (`revenueForUserInMonth()`, `currentMonthRunningRevenueCents()`), returning cents. Bind it via the `affiliate.resolvers.revenue` class-string or a container bind; unbound, every commission is 0.
+- Implement both `A2ZWeb\Affiliate\Contracts\RevenueResolver` methods (`revenueForUserInMonth()`, `currentMonthRunningRevenueCents()`), returning cents **net of refunds** (a Stripe Invoice has no `amount_refunded`; expand the charge). Bind it via the `affiliate.resolvers.revenue` class-string or a container bind; unbound, every commission is 0.
 - Attribution is automatic: a global middleware stores `?aff=CODE` from GET requests in a cookie, and a `Registered` listener creates the referral. A custom signup flow must fire `Illuminate\Auth\Events\Registered`.
 - `affiliateLink()` / `affiliateCode()` create an `affiliate_partners` row on first call. Don't call them in loops over users.
 - View overrides: `resources/views/vendor/affiliate/` for `affiliate::` views and `resources/views/vendor/affiliate-livewire/` for `affiliate-livewire::` views, with no `blade/` or `livewire/` subfolder.
