@@ -4,6 +4,20 @@
     $available = (int) ($stats['available_to_request_cents'] ?? 0);
     $minPayout = (int) ($stats['min_payout_cents'] ?? 5000);
     $hasPending = (bool) ($stats['has_pending_payout_request'] ?? false);
+    $openRequest = $stats['open_payout_request'] ?? null;
+    $openIsApproved = ($openRequest['status'] ?? null) === 'approved';
+    $statusLabels = [
+        'pending' => __('Awaiting review'),
+        'approved' => __('Approved, payment on its way'),
+        'paid' => __('Paid'),
+        'rejected' => __('Rejected'),
+        'cancelled' => __('Cancelled'),
+    ];
+    $payoutDestination = match ($partner->payout_method) {
+        'paypal' => __('your PayPal account'),
+        'bank_transfer' => __('your bank account'),
+        default => __('your payout account'),
+    };
     $progressPct = min(100, $minPayout > 0 ? ($available / $minPayout) * 100 : 0);
 @endphp
 
@@ -33,7 +47,11 @@
         <div class="flex items-center justify-between">
             <div class="text-xs font-semibold uppercase tracking-wider text-zinc-500">{{ __('Available to request') }}</div>
             @if ($hasPending)
-                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">{{ __('PENDING REQUEST') }}</span>
+                @if ($openIsApproved)
+                    <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">{{ __('PAYOUT IN PROGRESS') }}</span>
+                @else
+                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">{{ __('PENDING REQUEST') }}</span>
+                @endif
             @endif
         </div>
         <div class="mt-2 text-3xl font-bold text-zinc-900 dark:text-zinc-50">{{ $fmt($available) }}<span class="ml-1 text-base font-medium text-zinc-400">{{ $cur }}</span></div>
@@ -78,8 +96,27 @@
         <h3 class="text-sm font-semibold uppercase tracking-wider text-zinc-500">{{ __('Request a payout') }}</h3>
         <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{!! __('Available now: :amount', ['amount' => '<strong class="text-zinc-900 dark:text-zinc-100">'.e($fmt($available).' '.$cur).'</strong>']) !!}</p>
 
-        @if ($hasPending)
-            <p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">{{ __('You already have an open payout request.') }}</p>
+        @if ($hasPending && $openIsApproved)
+            <div class="mt-3 rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                <p class="font-semibold">{{ __('Your payout is on its way') }}</p>
+                <p class="mt-1">{{ __('We approved your payout of :amount on :date and are sending it to :destination. We will email you once it has been paid.', [
+                    'amount' => $fmt((int) $openRequest['net_amount_cents']).' '.$cur,
+                    'date' => \Carbon\Carbon::parse($openRequest['decided_at'] ?? $openRequest['requested_at'])->translatedFormat('M j, Y'),
+                    'destination' => $payoutDestination,
+                ]) }}</p>
+                <p class="mt-1">{{ __('You can request your next payout as soon as this one is marked as paid. Nothing else is needed from you.') }}</p>
+            </div>
+        @elseif ($hasPending)
+            <div class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                <p class="font-semibold">{{ __('Your payout request is awaiting review') }}</p>
+                @if ($openRequest)
+                    <p class="mt-1">{{ __('You requested :amount on :date. We will email you as soon as it has been reviewed.', [
+                        'amount' => $fmt((int) $openRequest['net_amount_cents']).' '.$cur,
+                        'date' => \Carbon\Carbon::parse($openRequest['requested_at'])->translatedFormat('M j, Y'),
+                    ]) }}</p>
+                @endif
+                <p class="mt-1">{{ __('Only one payout request can be open at a time. To change the amount, cancel this request in the Payouts table below and send a new one.') }}</p>
+            </div>
         @elseif ($available < $minPayout)
             <p class="mt-3 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{{ __('You need at least :amount :currency to request a payout.', ['amount' => $fmt($minPayout), 'currency' => $cur]) }}</p>
         @elseif (! $partner->payoutDetailsComplete())
@@ -246,7 +283,7 @@
                             <td class="px-6 py-3 text-zinc-600 dark:text-zinc-400">{{ $pr->period_start->translatedFormat('M Y') }} → {{ $pr->period_end->translatedFormat('M Y') }}</td>
                             <td class="px-6 py-3 text-right font-mono text-zinc-900 dark:text-zinc-100">{{ $fmt($pr->net_amount_cents) }} {{ $cur }}</td>
                             <td class="px-6 py-3">
-                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize {{ $badge }}">{{ $pr->status }}</span>
+                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $badge }}">{{ $statusLabels[$pr->status] ?? ucfirst($pr->status) }}</span>
                             </td>
                             <td class="px-6 py-3 font-mono text-xs text-zinc-500">{{ $pr->payment_reference ?? '—' }}</td>
                             <td class="px-6 py-3">

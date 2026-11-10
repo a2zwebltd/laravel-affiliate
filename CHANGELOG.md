@@ -2,6 +2,15 @@
 
 All notable changes to `a2zwebltd/laravel-affiliate` will be documented in this file.
 
+## [1.4.1] - 2026-11-10
+
+### Changed
+- **Partner dashboard explains a blocked payout request.** Instead of "You already have an open payout request." the card now names the request that blocks a new one, with its amount and date. An approved but unpaid request reads "Your payout is on its way" (with the payout destination) and the KPI badge shows "PAYOUT IN PROGRESS". A pending request says it is awaiting review and how to cancel it. The Payouts table shows readable, translatable status labels ("Awaiting review", "Approved, payment on its way", "Paid", ...) instead of the raw status.
+- `PartnerStatistics::for()` returns a new `open_payout_request` key (`id`, `status`, `net_amount_cents`, `requested_at`, `decided_at`, or `null`).
+
+### Upgrade notes
+- New `__()` strings in `partials/state-approved`; add them to your JSON translations. Re-sync a published `state-approved` override.
+
 ## [1.4.0] - 2026-11-05
 
 ### Fixed

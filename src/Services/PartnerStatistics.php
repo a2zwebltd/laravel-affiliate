@@ -27,6 +27,8 @@ class PartnerStatistics
      *   last_month_earned_cents:int,
      *   current_month_running_cents:int,
      *   available_to_request_cents:int,
+     *   has_pending_payout_request:bool,
+     *   open_payout_request:?array{id:int,status:string,net_amount_cents:int,requested_at:?string,decided_at:?string},
      *   active_paying_referrals:int,
      *   total_referrals:int,
      *   monthly:array<int, array{year:int,month:int,gross_cents:int,paying_users:int,is_current:bool}>,
@@ -251,13 +253,18 @@ class PartnerStatistics
             ];
         }
 
-        $hasPending = AffiliatePayoutRequest::query()
+        // Only one request may be open at a time. The dashboard needs to know which one
+        // and what state it is in: an approved-but-unpaid request blocks a new one too,
+        // and "you already have an open request" alone left partners guessing why.
+        $openRequest = AffiliatePayoutRequest::query()
             ->where('partner_user_id', $partnerUserId)
             ->whereIn('status', [
                 AffiliatePayoutRequest::STATUS_PENDING,
                 AffiliatePayoutRequest::STATUS_APPROVED,
             ])
-            ->exists();
+            ->latest('requested_at')
+            ->first();
+        $hasPending = $openRequest !== null;
 
         // In-progress current-month commission. Uses the partner's CURRENT
         // revenue_share_bp by design — there is no historical rate yet for an
@@ -284,6 +291,13 @@ class PartnerStatistics
             'current_month_running_cents' => $currentMonthRunningCents,
             'available_to_request_cents' => $availableToRequestCents,
             'has_pending_payout_request' => $hasPending,
+            'open_payout_request' => $openRequest === null ? null : [
+                'id' => (int) $openRequest->getKey(),
+                'status' => (string) $openRequest->status,
+                'net_amount_cents' => (int) $openRequest->net_amount_cents,
+                'requested_at' => $openRequest->requested_at?->toIso8601String(),
+                'decided_at' => $openRequest->decided_at?->toIso8601String(),
+            ],
             'active_paying_referrals' => $activePaying,
             'total_referrals' => $totalReferrals,
             'min_payout_cents' => (int) config('affiliate.min_payout_cents', 5000),

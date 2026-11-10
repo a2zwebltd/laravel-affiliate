@@ -310,6 +310,7 @@ Schedule::command('affiliate:close-month')->monthlyOn(1, '02:00')->withoutOverla
 - Attribution needs `Registered`. A custom signup that skips the event records no referral. Fix it with `event(new \Illuminate\Auth\Events\Registered($user))`. The capture middleware only runs on GET requests that carry `?aff=`, and only for pending or approved partner codes.
 - `affiliateLink()` / `affiliateCode()` insert a partner row per user. The dashboard controller already calls `affiliateLink()`. Don't call them in bulk loops, Nova index fields or exports.
 - The referral threshold (`min_referred_users`) counts all referrals, paying or not.
+- A partner can have one open payout request, and an **approved** request stays open until an admin runs Mark Payout Request Paid. Approving without marking paid blocks that partner's next request indefinitely. `PartnerStatistics::for()` exposes it as `open_payout_request` (`status`, `net_amount_cents`, dates); a published `partials/state-approved` override must render it.
 - `PartnerStatistics::for()` is cached for `cache_ttl_seconds`. Call `PartnerStatistics::forget($partnerUserId)` after manual data fixes.
 - `MonthlyCloser::closeMonth()` throws `InvalidArgumentException` for the current or a future month. A partner only earns for months ending after `program_joined_at` (falling back to `decided_at`, then `created_at`).
 - Config must stay closure-free: resolvers are class-strings, never closures.
