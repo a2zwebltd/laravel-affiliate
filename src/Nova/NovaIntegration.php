@@ -22,6 +22,7 @@ class NovaIntegration
         return [
             AffiliatePartner::class,
             AffiliateReferral::class,
+            AffiliateClick::class,
             AffiliateCommission::class,
             AffiliateAdjustment::class,
             AffiliatePayoutRequest::class,

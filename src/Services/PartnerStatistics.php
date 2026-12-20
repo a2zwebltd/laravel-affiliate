@@ -5,6 +5,7 @@ namespace A2ZWeb\Affiliate\Services;
 use A2ZWeb\Affiliate\Contracts\ReferredUserInfoResolver;
 use A2ZWeb\Affiliate\Contracts\RevenueResolver;
 use A2ZWeb\Affiliate\Models\AffiliateAdjustment;
+use A2ZWeb\Affiliate\Models\AffiliateClick;
 use A2ZWeb\Affiliate\Models\AffiliateCommission;
 use A2ZWeb\Affiliate\Models\AffiliatePartner;
 use A2ZWeb\Affiliate\Models\AffiliatePayoutRequest;
@@ -31,6 +32,7 @@ class PartnerStatistics
      *   open_payout_request:?array{id:int,status:string,net_amount_cents:int,requested_at:?string,decided_at:?string},
      *   active_paying_referrals:int,
      *   total_referrals:int,
+     *   link_clicks_30_days:int,
      *   monthly:array<int, array{year:int,month:int,gross_cents:int,paying_users:int,is_current:bool}>,
      *   referrals:array<int, array{user_id:int,display_name:string,is_paying:bool,plan:?string,attributed_at:string,gross_last_12mo_cents:int}>,
      * }
@@ -50,7 +52,7 @@ class PartnerStatistics
 
     private function cacheKey(int $partnerUserId): string
     {
-        return 'affiliate:partner:'.$partnerUserId.':stats:v2';
+        return 'affiliate:partner:'.$partnerUserId.':stats:v3';
     }
 
     /**
@@ -300,6 +302,10 @@ class PartnerStatistics
             ],
             'active_paying_referrals' => $activePaying,
             'total_referrals' => $totalReferrals,
+            'link_clicks_30_days' => (int) AffiliateClick::query()
+                ->where('partner_user_id', $partnerUserId)
+                ->where('day', '>=', Carbon::today()->subDays(29)->toDateString())
+                ->sum('clicks'),
             'min_payout_cents' => (int) config('affiliate.min_payout_cents', 5000),
             'monthly' => array_values($monthlyMap),
             'referrals' => $referralRows,

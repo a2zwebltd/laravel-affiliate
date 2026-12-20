@@ -2,6 +2,18 @@
 
 All notable changes to `a2zwebltd/laravel-affiliate` will be documented in this file.
 
+## [1.5.0] - 2026-12-20
+
+### Added
+- **Link click tracking.** Every GET visit through `?aff=CODE` for a pending or approved partner adds one click to a new `affiliate_clicks` table (one row per partner, day and landing page). Crawlers and link-preview fetchers are skipped; refreshes count again. Toggle with `affiliate.track_clicks` (env `AFFILIATE_TRACK_CLICKS`, default `true`). A failed write is reported and never breaks the page.
+- Partner dashboard shows "Link clicks in the last 30 days" under the referrals card. `PartnerStatistics::for()` returns a new `link_clicks_30_days` key (stats cache key bumped to `v3`).
+- Nova: the partner resource shows "Link clicks (30 days)", an "Applied" column on the index and a "Link clicks" list (new read-only `AffiliateClick` resource, registered by `NovaIntegration::resources()`, hidden from navigation).
+- Nova: new `Application` filter on partners, **on "Applied" by default**. Partner rows are created when a user first sees their link, so most pending rows never applied; the list now opens on real applications. Clear the filter or pick "Not applied (link only)" to see the rest.
+
+### Upgrade notes
+- Run `php artisan migrate` (new `affiliate_clicks` table).
+- New `__()` string in `partials/state-approved` (`Link clicks in the last 30 days: :count`); add it to your JSON translations. Re-sync a published `state-approved` override.
+
 ## [1.4.1] - 2026-11-10
 
 ### Changed

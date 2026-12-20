@@ -75,6 +75,7 @@ Binding: the provider resolves `config('affiliate.resolvers.revenue')` and `conf
 | `min_referred_users` | `AFFILIATE_MIN_REFERRED_USERS` | `2`, counting **all** referred signups, paying or not |
 | `min_payout_cents` | `AFFILIATE_MIN_PAYOUT_CENTS` | `5000` |
 | `cookie_name` / `cookie_ttl_days` / `query_param` | `AFFILIATE_COOKIE_NAME` / `AFFILIATE_COOKIE_TTL_DAYS` / `AFFILIATE_QUERY_PARAM` | `sa_aff` / `60` / `aff` |
+| `track_clicks` | `AFFILIATE_TRACK_CLICKS` | `true`: counts `?aff=` visits per partner, day and landing page in `affiliate_clicks` (bots skipped, refreshes count again) |
 | `attribution` | `AFFILIATE_ATTRIBUTION` | `first_touch` (or `last_touch`) |
 | `allow_self_referral` | `AFFILIATE_ALLOW_SELF_REFERRAL` | `false` |
 | `commission_window.mode` / `.months` | `AFFILIATE_WINDOW_MODE` / `AFFILIATE_WINDOW_MONTHS` | `lifetime` / `12` |
@@ -293,7 +294,7 @@ protected function resources(): void
 NovaIntegration::menuSection(),
 ```
 
-`BelongsTo` user fields use `affiliate.nova.user_resource`.
+`BelongsTo` user fields use `affiliate.nova.user_resource`. The partner list opens with the `Application` filter on "Applied": rows created only by viewing the link stay hidden until the filter is cleared.
 
 ### Scheduling
 

@@ -50,6 +50,11 @@ class AffiliatePartner extends Model
         return $this->hasMany(AffiliateReferral::class, 'partner_user_id', 'user_id');
     }
 
+    public function clicks(): HasMany
+    {
+        return $this->hasMany(AffiliateClick::class, 'partner_user_id', 'user_id');
+    }
+
     public function commissions(): HasMany
     {
         return $this->hasMany(AffiliateCommission::class, 'partner_user_id', 'user_id');

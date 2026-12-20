@@ -35,6 +35,10 @@ return [
 
     'query_param' => env('AFFILIATE_QUERY_PARAM', 'aff'),
 
+    // Count visits through partner links per day and landing page (table
+    // affiliate_clicks), shown to partners and in Nova. Bots are skipped.
+    'track_clicks' => (bool) env('AFFILIATE_TRACK_CLICKS', true),
+
     'attribution' => env('AFFILIATE_ATTRIBUTION', 'first_touch'),
 
     'allow_self_referral' => (bool) env('AFFILIATE_ALLOW_SELF_REFERRAL', false),

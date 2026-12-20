@@ -11,6 +11,7 @@ use A2ZWeb\Affiliate\Nova\Actions\GenerateStatementForPartner;
 use A2ZWeb\Affiliate\Nova\Actions\RecalculateAffiliatePartner;
 use A2ZWeb\Affiliate\Nova\Actions\RejectAffiliatePartner;
 use A2ZWeb\Affiliate\Nova\Actions\SuspendAffiliatePartner;
+use A2ZWeb\Affiliate\Nova\Filters\ApplicationStatus;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\Badge;
 use Laravel\Nova\Fields\BelongsTo;
@@ -62,6 +63,13 @@ class AffiliatePartner extends Resource
             ])->sortable(),
 
             Date::make(__('Program Joined At'))->help(__('Statistics floor — commissions only count from this month onwards.'))->nullable(),
+
+            Boolean::make(__('Applied'), fn (AffiliatePartnerModel $partner): bool => $partner->applied_at !== null)
+                ->onlyOnIndex(),
+
+            Number::make(__('Link clicks (30 days)'), function (AffiliatePartnerModel $partner): int {
+                return (int) $partner->clicks()->where('day', '>=', now()->subDays(29)->toDateString())->sum('clicks');
+            })->exceptOnForms()->help(__('Visits through the partner link, bots excluded. Refreshes count again.')),
 
             Number::make(__('Referrals'), function (AffiliatePartnerModel $partner): int {
                 return (int) $partner->referrals()->count();
@@ -122,9 +130,17 @@ class AffiliatePartner extends Resource
             ]),
 
             HasMany::make(__('Referrals'), 'referrals', AffiliateReferral::class),
+            HasMany::make(__('Link clicks'), 'clicks', AffiliateClick::class),
             HasMany::make(__('Commissions'), 'commissions', AffiliateCommission::class),
             HasMany::make(__('Adjustments'), 'adjustments', AffiliateAdjustment::class),
             HasMany::make(__('Payout requests'), 'payoutRequests', AffiliatePayoutRequest::class),
+        ];
+    }
+
+    public function filters(NovaRequest $request): array
+    {
+        return [
+            new ApplicationStatus,
         ];
     }
 

@@ -136,7 +136,7 @@ This adds `affiliatePartner()`, `affiliateCode()`, `affiliateLink()`, `affiliate
 
 ### 3. Attribution is automatic
 
-- The package pushes `CaptureAffiliateReferral` onto the global middleware stack. On any `GET` request carrying `?aff=CODE` (the `affiliate.query_param`) for a pending or approved partner, it sets the attribution cookie (`affiliate.cookie_name`, `affiliate.cookie_ttl_days`). Set `capture_middleware_enabled` to `false` in the published config to turn it off.
+- The package pushes `CaptureAffiliateReferral` onto the global middleware stack. On any `GET` request carrying `?aff=CODE` (the `affiliate.query_param`) for a pending or approved partner, it sets the attribution cookie (`affiliate.cookie_name`, `affiliate.cookie_ttl_days`) and counts one link click (`affiliate_clicks`, per day and landing page; bots skipped, `affiliate.track_clicks`). Set `capture_middleware_enabled` to `false` in the published config to turn it off.
 - The package listens for `Illuminate\Auth\Events\Registered` and calls `ReferralAttributor::attributeNewUser()`, which writes the `affiliate_referrals` row.
 
 Laravel's starter kits fire `Registered` on signup. If your signup flow is custom (social login, invitations, API signup), fire it yourself:
@@ -249,6 +249,7 @@ All keys in `config/affiliate.php` can be overridden by environment variables. A
 | `AFFILIATE_WINDOW_MODE` | `lifetime` | `lifetime` or `windowed`. |
 | `AFFILIATE_WINDOW_MONTHS` | `12` | When `windowed`, how many months a referral keeps generating commissions. |
 | `AFFILIATE_COOKIE_TTL_DAYS` | `60` | Attribution cookie lifetime. |
+| `AFFILIATE_TRACK_CLICKS` | `true` | Count visits through partner links per day and landing page (`affiliate_clicks`), bots skipped. |
 | `AFFILIATE_ADMIN_EMAIL` | — | Address that receives admin notifications. |
 | `AFFILIATE_LAYOUT` | `layouts.app` | Blade layout used by partner pages. |
 | `AFFILIATE_DASHBOARD_TAGLINE` | null | The line under the partner dashboard heading. Null keeps the bundled sentence. Goes through `__()`. |

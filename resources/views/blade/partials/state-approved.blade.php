@@ -42,6 +42,7 @@
         <div class="text-xs font-semibold uppercase tracking-wider text-zinc-500">{{ __('Active paying referrals') }}</div>
         <div class="mt-2 text-3xl font-bold text-zinc-900 dark:text-zinc-50">{{ $stats['active_paying_referrals'] }}</div>
         <div class="mt-1 text-xs text-zinc-500">{{ __('of :total total', ['total' => $stats['total_referrals']]) }}</div>
+        <div class="mt-1 text-xs text-zinc-500">{{ __('Link clicks in the last 30 days: :count', ['count' => number_format($stats['link_clicks_30_days'] ?? 0)]) }}</div>
     </div>
     <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div class="flex items-center justify-between">

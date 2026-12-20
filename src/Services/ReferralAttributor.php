@@ -15,6 +15,7 @@ class ReferralAttributor
 {
     public function __construct(
         private readonly EligibilityChecker $eligibilityChecker,
+        private readonly ClickRecorder $clickRecorder,
     ) {}
 
     public function captureFromRequest(Request $request): void
@@ -29,6 +30,8 @@ class ReferralAttributor
         if (! $partner) {
             return;
         }
+
+        $this->clickRecorder->record($partner, $request);
 
         Cookie::queue(
             config('affiliate.cookie_name', 'sa_aff'),
